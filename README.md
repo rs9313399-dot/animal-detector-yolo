@@ -131,7 +131,7 @@ To develop with live hot-module reloading:
 cd frontend
 npm run build
 ```
-*Outputs an optimized, zero-dependency distribution to `frontend/dist/` which is natively mounted by FastAPI.*
+*Outputs an optimized distribution to `frontend/dist/`. In the Vercel deployment, the Vite frontend and FastAPI backend are separate services; FastAPI does not mount or package the frontend build.*
 
 ### Detection Controls
 
@@ -153,6 +153,12 @@ cd frontend && npm run build
 ```
 
 ---
+
+## Vercel Deployment Architecture
+
+Vercel routes `/api/*` to the FastAPI service and all other paths to the Vite frontend service, as configured in `vercel.json`. The FastAPI app intentionally exposes API routes only. Do not add a `StaticFiles` mount for `frontend/dist` to the Python service: the frontend is built and served by its own Vite service. This separation prevents the Python build from trying to collect frontend asset files that belong to the parallel frontend build.
+
+The API lifespan initializes one process-wide `AnimalDetector`; API endpoints reuse that instance for inference and settings. This is process-local state, not durable storage across serverless instances or cold starts.
 
 ## 📄 License
 This project contains references to more than one license; review the applicable source and model terms before redistribution. Ultralytics states its code and trained models are offered under AGPL-3.0 or an Enterprise license: [official license guidance](https://www.ultralytics.com/license).
