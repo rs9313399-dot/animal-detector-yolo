@@ -8,8 +8,8 @@ from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Body, File, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import (
@@ -255,8 +255,22 @@ def update_settings(settings: SettingsUpdate):
     }
 
 # Vercel serves the Vite frontend through its own service. Local single-process
-# runs may opt into serving a prebuilt frontend by setting FAUNA_SERVE_FRONTEND=1.
+# runs may opt into a safe file-response fallback for a prebuilt frontend.
 if os.getenv("FAUNA_SERVE_FRONTEND", "").lower() in {"1", "true", "yes"}:
-    dist_dir = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-    if dist_dir.is_dir():
-        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
+    frontend_root = (Path(__file__).resolve().parent.parent / "frontend" / "dist").resolve()
+
+    @app.get("/{asset_path:path}", include_in_schema=False)
+    def serve_local_frontend(asset_path: str):
+        requested_path = (frontend_root / asset_path).resolve()
+        try:
+            requested_path.relative_to(frontend_root)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Asset not found")
+
+        if requested_path.is_file():
+            return FileResponse(requested_path)
+
+        index_path = frontend_root / "index.html"
+        if index_path.is_file():
+            return FileResponse(index_path)
+        raise HTTPException(status_code=404, detail="Frontend build not found")
