@@ -16,7 +16,7 @@
 ```
 animal-detector-yolo-main/
 ├── backend/
-│   ├── app.py                 # FastAPI REST API & static distribution router
+│   ├── app.py                 # FastAPI REST API
 │   ├── detector.py            # Singleton YOLOv8 detection engine & telemetry
 │   ├── captures.py            # Vault file management & metadata extraction
 │   └── config.py              # System thresholds, paths & COCO species definitions
@@ -156,7 +156,7 @@ cd frontend && npm run build
 
 ## Vercel Deployment Architecture
 
-Vercel routes `/api/*` to the FastAPI service and all other paths to the Vite frontend service, as configured in `vercel.json`. The FastAPI app intentionally exposes API routes only. Do not add a `StaticFiles` mount for `frontend/dist` to the Python service: the frontend is built and served by its own Vite service. This separation prevents the Python build from trying to collect frontend asset files that belong to the parallel frontend build.
+Vercel routes `/api/*` to the FastAPI service and all other paths to the Vite frontend service, as configured in `vercel.json`. The FastAPI app exposes API routes only on Vercel; it must not mount `frontend/dist` there because the frontend is built and served by its own Vite service. Local `run.py` opts into the static mount with `FAUNA_SERVE_FRONTEND=1`. This separation prevents the Python build from trying to collect frontend asset files that belong to the parallel frontend build.
 
 The API lifespan initializes one process-wide `AnimalDetector`; API endpoints reuse that instance for inference and settings. This is process-local state, not durable storage across serverless instances or cold starts.
 
