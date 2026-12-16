@@ -3,11 +3,13 @@ import time
 import os
 import cv2
 import numpy as np
+from pathlib import Path
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Body, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import (
@@ -252,6 +254,9 @@ def update_settings(settings: SettingsUpdate):
         }
     }
 
-# The frontend is deployed as a separate Vercel Vite service. Keep this
-# FastAPI service API-only so Vercel does not try to collect frontend/dist
-# assets into the Python service bundle.
+# Vercel serves the Vite frontend through its own service. Local single-process
+# runs may opt into serving a prebuilt frontend by setting FAUNA_SERVE_FRONTEND=1.
+if os.getenv("FAUNA_SERVE_FRONTEND", "").lower() in {"1", "true", "yes"}:
+    dist_dir = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+    if dist_dir.is_dir():
+        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
