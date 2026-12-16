@@ -3,13 +3,11 @@ import time
 import os
 import cv2
 import numpy as np
-from pathlib import Path
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Body, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import (
@@ -25,7 +23,7 @@ from .captures import router as captures_router
 async def lifespan(app: FastAPI):
     # Initialize the singleton detector once on server start
     print("[FAUNA SYSTEM] Initializing FAUNA Core Wildlife Intelligence Engine...")
-    detector = AnimalDetector()
+    detector = get_detector()
     app.state.detector = detector
     app.state.start_time = time.time()
     print(f"[FAUNA SYSTEM] Model ready! Loaded: {detector.model_loaded} (Device: {detector.device})")
@@ -38,6 +36,15 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan
 )
+
+
+def get_detector() -> AnimalDetector:
+    """Return the process-wide detector initialized by the FastAPI lifespan."""
+    detector = getattr(app.state, "detector", None)
+    if detector is None:
+        detector = AnimalDetector()
+        app.state.detector = detector
+    return detector
 
 # ── CORS Setup ────────────────────────────────────────────────────────────────
 app.add_middleware(
@@ -245,7 +252,6 @@ def update_settings(settings: SettingsUpdate):
         }
     }
 
-# Mount frontend if built
-dist_dir = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-if dist_dir.exists():
-    app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
+# The frontend is deployed as a separate Vercel Vite service. Keep this
+# FastAPI service API-only so Vercel does not try to collect frontend/dist
+# assets into the Python service bundle.
