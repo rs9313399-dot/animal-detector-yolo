@@ -10,3 +10,4 @@ datasets/labels/
 runs/
 models/*.pt
 animal-detector-yolo-main/
+frontend/dist/

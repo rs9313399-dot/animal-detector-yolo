@@ -60,6 +60,9 @@ def main():
     threading.Thread(target=_open_browser, daemon=True).start()
 
     try:
+        # The local launcher serves the prebuilt Vite bundle through FastAPI.
+        # Vercel uses a separate frontend service and leaves this flag unset.
+        os.environ.setdefault("FAUNA_SERVE_FRONTEND", "1")
         import uvicorn
         from backend.app import app
         uvicorn.run(app, host=host, port=port, log_level="info")
