@@ -145,12 +145,22 @@ See [datasets/README.md](datasets/README.md) for the YOLO label schema, split la
 
 No labeled dataset is included, so this repository currently has **no valid precision, recall, mAP, false-positive, or missed-detection benchmark**. The baseline/candidate benchmark command and its outputs are described in [benchmarks/README.md](benchmarks/README.md); do not treat higher image size or different thresholds as an accuracy improvement until that fair comparison is run.
 
-Run the lightweight logic checks and frontend compile with:
+Run the unit and API integration checks and frontend build with:
 
 ```bash
 python -m unittest discover -s tests
 cd frontend && npm run build
 ```
+
+### Environment & Deployment Notes
+
+- **Python Version**: Python 3.11+ is required (`requires-python = ">=3.11,<3.15"` in [pyproject.toml](pyproject.toml)).
+- **Optional Environment Variables**:
+  - `FAUNA_CAPTURES_DIR`: Override the capture storage directory (defaults to `./animal_captures/`, or `/tmp/animal_captures` when `VERCEL` is set).
+  - `YOLO_CONFIG_DIR`: Override Ultralytics' writable settings directory (defaults to `/tmp/ultralytics` when `VERCEL` is set).
+- **Known Deployment Limitations (Vercel)**:
+  - `vercel.json` configures a multi-service deployment serving the Vite frontend and routing `/api/*` to FastAPI.
+  - Because `ultralytics`, `torch`, `torchvision`, and `opencv-python` exceed Vercel Serverless Functions' 250 MB unzipped bundle limit (and `animal_captures/` is ephemeral/read-only in serverless environments), full PyTorch YOLOv8 inference must be hosted on a container or VM/GPU runtime (e.g., Docker, Railway, Render, Fly.io, or EC2) rather than Vercel Python Serverless Functions.
 
 ---
 

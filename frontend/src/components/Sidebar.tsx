@@ -69,7 +69,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="telemetry-label">SYSTEM CORE</span>
           <span className="status-pill" style={{ padding: '2px 6px', fontSize: '10px' }}>
             <span className={`status-dot ${status?.model_loaded ? 'active' : 'amber'}`}></span>
-            {status?.model_loaded ? 'YOLOv8N' : 'INITIALIZING'}
+            {status?.model_loaded ? (status.model_name?.toUpperCase() || 'YOLOV8N') : 'INITIALIZING'}
           </span>
         </div>
 

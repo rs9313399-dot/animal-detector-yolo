@@ -82,6 +82,7 @@ export const LiveStudio: React.FC<LiveStudioProps> = ({
   // Tracking State for Sound Alert Triggering
   const wasAnimalDetectedRef = useRef<boolean>(false);
   const isDetectingRef = useRef<boolean>(false);
+  const isStreamingRef = useRef<boolean>(false);
   const lastCaptureTimeRef = useRef<number>(0);
   const prevTimeRef = useRef<number>(performance.now());
 
@@ -120,7 +121,7 @@ export const LiveStudio: React.FC<LiveStudioProps> = ({
           deviceId: selectedDeviceId ? { exact: selectedDeviceId } : undefined,
           width: { ideal: resolution.width },
           height: { ideal: resolution.height },
-          facingMode: 'user'
+          ...(selectedDeviceId ? {} : { facingMode: 'user' })
         },
         audio: false
       };
@@ -130,6 +131,7 @@ export const LiveStudio: React.FC<LiveStudioProps> = ({
       stream.getVideoTracks().forEach((track) => {
         track.addEventListener('ended', () => {
           setIsStreaming(false);
+          isStreamingRef.current = false;
           setActiveBoxes([]);
           setCurrentDetections([]);
           onCameraStateChange(false);
@@ -143,6 +145,7 @@ export const LiveStudio: React.FC<LiveStudioProps> = ({
       }
 
       setIsStreaming(true);
+      isStreamingRef.current = true;
       onCameraStateChange(true);
       // Refresh devices in case labels were previously blocked
       const devices = await navigator.mediaDevices.enumerateDevices();
@@ -184,6 +187,7 @@ export const LiveStudio: React.FC<LiveStudioProps> = ({
       videoRef.current.srcObject = null;
     }
     setIsStreaming(false);
+    isStreamingRef.current = false;
     setActiveBoxes([]);
     setCurrentDetections([]);
     onCameraStateChange(false);
@@ -285,7 +289,7 @@ export const LiveStudio: React.FC<LiveStudioProps> = ({
       isDetectingRef.current = false;
       // Trigger next frame after modest pacing (~20-25 FPS to conserve CPU)
       setTimeout(() => {
-        if (isStreaming) {
+        if (isStreamingRef.current) {
           animationFrameRef.current = requestAnimationFrame(runInferenceCycle);
         }
       }, 35);

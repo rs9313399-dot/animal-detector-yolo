@@ -49,8 +49,11 @@ export const HistoryGallery: React.FC<HistoryGalleryProps> = ({
   };
 
   useEffect(() => {
-    loadCaptures();
-  }, [selectedAnimal, sortOrder]);
+    const timer = setTimeout(() => {
+      loadCaptures();
+    }, searchQuery ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [selectedAnimal, sortOrder, searchQuery]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

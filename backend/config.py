@@ -9,10 +9,19 @@ MODEL_PATHS = {
     "yolov8s": BASE_DIR / "yolov8s.pt",
     "animal-best": BASE_DIR / "models" / "animal-best.pt",
 }
-CAPTURES_DIR = BASE_DIR / "animal_captures"
 
-# Ensure captures directory exists
-CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
+if os.environ.get("VERCEL") and not os.environ.get("YOLO_CONFIG_DIR"):
+    os.environ["YOLO_CONFIG_DIR"] = "/tmp/ultralytics"
+
+_default_captures_dir = Path("/tmp/animal_captures") if os.environ.get("VERCEL") else (BASE_DIR / "animal_captures")
+CAPTURES_DIR = Path(os.environ.get("FAUNA_CAPTURES_DIR") or _default_captures_dir)
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+# Ensure captures directory exists without crashing on read-only filesystems
+try:
+    CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
 
 # 10 Animal classes to monitor (filtered from YOLOv8 80 COCO classes)
 # Format: class_id: (display_name, (R, G, B), scientific_name, category)

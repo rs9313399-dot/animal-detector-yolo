@@ -6,7 +6,7 @@ from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 
-from .config import CAPTURES_DIR, ANIMAL_CLASSES
+from .config import CAPTURES_DIR, IMAGE_EXTENSIONS, ANIMAL_CLASSES
 
 router = APIRouter(prefix="/api/captures", tags=["Captures"])
 
@@ -92,8 +92,7 @@ def list_captures(
     if not CAPTURES_DIR.exists():
         return []
 
-    image_extensions = {".jpg", ".jpeg", ".png", ".webp"}
-    files = [p for p in CAPTURES_DIR.iterdir() if p.is_file() and p.suffix.lower() in image_extensions]
+    files = [p for p in CAPTURES_DIR.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS]
 
     results = []
     for p in files:
@@ -170,9 +169,12 @@ def delete_capture(filename: str):
     try:
         filepath.unlink()
         # Also clean up sidecar if present
-        sidecar = CAPTURES_DIR / f"{safe_name}.json"
-        if sidecar.exists():
-            sidecar.unlink()
+        for sidecar in (CAPTURES_DIR / f"{safe_name}.json", filepath.with_suffix(".jpg.json")):
+            if sidecar.exists() and sidecar.is_file():
+                sidecar.unlink()
+
+        from .detector import AnimalDetector
+        AnimalDetector().sync_capture_count()
 
         return {"success": True, "message": f"Successfully deleted {safe_name}"}
     except Exception as e:
