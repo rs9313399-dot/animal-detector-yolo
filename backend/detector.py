@@ -10,7 +10,7 @@ from typing import List, Dict, Any, Optional, Tuple
 from ultralytics import YOLO
 
 from .config import (
-    MODEL_PATH, MODEL_PATHS, CAPTURES_DIR, ANIMAL_CLASSES, DEFAULT_CONFIDENCE,
+    MODEL_PATH, MODEL_PATHS, CAPTURES_DIR, IMAGE_EXTENSIONS, ANIMAL_CLASSES, DEFAULT_CONFIDENCE,
     DEFAULT_COOLDOWN_SECONDS, DEFAULT_IOU_THRESHOLD, DEFAULT_IMAGE_SIZE,
     DEFAULT_TRACKING_ENABLED, DEFAULT_STABILIZATION_FRAMES, DEFAULT_MIN_BOX_AREA_PCT,
 )
@@ -65,19 +65,19 @@ class AnimalDetector:
         self.auto_capture_enabled: bool = True
 
         # Initialize existing capture count from disk
-        self._sync_capture_count()
+        self.sync_capture_count()
 
         # Load YOLO model
         self.load_model()
         self._initialized = True
 
-    def _sync_capture_count(self):
+    def sync_capture_count(self):
         """Count existing images in animal_captures/"""
         try:
             if CAPTURES_DIR.exists():
-                images = list(CAPTURES_DIR.glob("*.jpg")) + list(CAPTURES_DIR.glob("*.png")) + list(CAPTURES_DIR.glob("*.jpeg"))
+                images = [p for p in CAPTURES_DIR.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS]
                 self.capture_count = len(images)
-        except Exception as e:
+        except Exception:
             logger.exception("Capture directory scan failed")
             self.capture_count = 0
 
@@ -396,11 +396,16 @@ class AnimalDetector:
         Filename format matches original project: {animal}_{timestamp}_{count:04d}.jpg
         Also preserves clean metadata.
         """
+        CAPTURES_DIR.mkdir(parents=True, exist_ok=True)
         self.capture_count += 1
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        safe_name = "".join(c for c in animal_name.lower() if c.isalnum() or c in "_-")
+        safe_name = "".join(c for c in animal_name.lower() if c.isalnum() or c in "_-") or "animal"
         filename = f"{safe_name}_{ts}_{self.capture_count:04d}.jpg"
         filepath = CAPTURES_DIR / filename
+        while filepath.exists():
+            self.capture_count += 1
+            filename = f"{safe_name}_{ts}_{self.capture_count:04d}.jpg"
+            filepath = CAPTURES_DIR / filename
 
         # Write clean JPEG image with high quality
         if not cv2.imwrite(str(filepath), frame, [cv2.IMWRITE_JPEG_QUALITY, 94]):

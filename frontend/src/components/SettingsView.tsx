@@ -71,7 +71,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onShowToast
 }) => {
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [soundVolume, setSoundVolume] = useState<number>(0.3);
 
   // Toggle individual species
   const toggleClass = (classId: number) => {
