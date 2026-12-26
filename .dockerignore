@@ -1,0 +1,13 @@
+.git
+.venv
+venv
+node_modules
+frontend/node_modules
+frontend/dist
+__pycache__
+*.py[cod]
+animal_captures/*
+!animal_captures/.gitkeep
+datasets/
+runs/
+animal-detector-yolo-main/
