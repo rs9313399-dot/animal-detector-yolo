@@ -1,7 +1,7 @@
 # FAUNA — Wildlife Intelligence System Requirements
 # Python 3.10+ / 3.11 recommended
 
-ultralytics>=8.3.0
+ultralytics>=8.4.254
 opencv-python>=4.10.0
 torch>=2.0.0
 torchvision>=0.15.0
